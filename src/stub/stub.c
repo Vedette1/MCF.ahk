@@ -1,11 +1,10 @@
-#include <stdint.h>
-
 typedef unsigned char      u8;
 typedef unsigned short     u16;
 typedef unsigned int       u32;
 typedef unsigned long long u64;
 typedef int                i32;
 typedef long long          i64;
+typedef __UINTPTR_TYPE__   uintptr_t;
 
 #ifdef _WIN64
 typedef unsigned long long uptr;
@@ -13,9 +12,17 @@ typedef unsigned long long uptr;
 typedef unsigned int       uptr;
 #endif
 
-#define HDR_MAGIC 0x3153434Du   /* "MCS1" */
+#define HDR_MAGIC 0x3153434Du   // "MCS1"
 
-typedef struct { /* 64 байта = первые 64 байта stub.bin */
+/* djb2-хеши имён (считаются генератором), вместо строк .rdata/стека:
+   h = 5381; для wchar-имени модуля каждый символ |0x20, для экспорта - как есть */
+#define H_KERNEL32      0x7040EE75u   /* L"kernel32.dll", wchar |0x20 */
+#define H_LOADLIBRARYA  0x5FBFF0FBu   /* "LoadLibraryA"               */
+#define H_GETPROCADDR   0xCF31BB1Fu   /* "GetProcAddress"             */
+
+#pragma pack(push, 1)
+typedef struct {
+    u8  tramp[5]; /* E9 rel32 -> точка входа (трамплин, патчится генератором). Всегда call(ptr), независимо от наличия стаба */
     u32 magic;
     u32 flags;
     u32 n_imports;
@@ -27,21 +34,22 @@ typedef struct { /* 64 байта = первые 64 байта stub.bin */
     u32 pool_rva;
     u32 iat_rva;
     u32 entry_rva;
-    u32 reserved[5];
-} BLOB_HDR;
+    u8  reserved[15];
+} BLOB_HDR; // 64 байт
 
-typedef struct __attribute__((packed)) { /* "User32:MessageBoxA:21:4" */
+typedef struct { // "User32:MessageBoxA:21:4"
     u32 dll_off;
     u32 fn_off;
     u32 patch_off;
     u32 disp;
-    u8  is_ord;
-} IMP_REC;                                 /* 17 байт */
+    u8  flags; /* bit0: is_ord; bit1: x64 call/jmp-сайт -> танк (префикс FF 25 00 00 00 00 уже записан генератором в IAT) */
+} IMP_REC; // 17 байт
 
-typedef struct __attribute__((packed)) {   /* "VA:8:offset" */
+typedef struct { // "VA:8:offset"
     u32 off;
     u8  size;
-} VA_REC;                                  /* 5 байт */
+} VA_REC; // 5 байт
+#pragma pack(pop)
 
 #ifdef _WIN64
 typedef void* (*LLA_t)(const char*);       /* Win64: одно соглашение */
@@ -53,14 +61,14 @@ typedef void* (__attribute__((stdcall)) *GPA_t)(void*, const char*);
 
 /* ---------------------------------------------------------------------------
  * ENTRY — top-level asm, лежит в .text на ФИКСИРОВАННОМ смещении 0x40
- * (первые 64 байта .text — место под BLOB_HDR, патчится генератором).
+ * (первые 64 байта .text — место под BLOB_HDR с трамплином, патчится генератором).
  * Самоопределение адреса: call/pop, base = pop-адрес - 5 - 64.
  * ------------------------------------------------------------------------- */
 __asm__(
     ".text\n"
     ".globl sc_start\n"
     "sc_start:\n"
-    ".space 64\n"                    /* BLOB_HDR, патчится генератором */
+    ".space 64\n"                    /* BLOB_HDR (трамплин + поля), патчится генератором */
 #ifdef _WIN64
     "sc_entry:\n"
     "  call 1f\n"                    /* 5 байт; пушит адрес следующей инсн. */
@@ -80,22 +88,10 @@ __asm__(
 );
 
 /* ---------------------------------------------------------------------------
- * Утилиты без CRT (и без .rdata — всё, что нужно, на стеке)
- * ------------------------------------------------------------------------- */
-static void st64(u8* p, u64 a, u64 b) {   /* 16 байт на стек, LE */
-    for (int i = 0; i < 8; i++) { p[i]     = (u8)a; a >>= 8; }
-    for (int i = 0; i < 8; i++) { p[8 + i] = (u8)b; b >>= 8; }
-}
-
-/* ---------------------------------------------------------------------------
- * PEB -> Ldr -> InMemoryOrderModuleList -> ищем "kernel32" (регистронезависимо,
- * по имени, НЕ по позиции в списке). gs:[0x60] / fs:[0x30].
+ * PEB -> Ldr -> InMemoryOrderModuleList -> ищем kernel32 по djb2-хешу имени
+ * (регистронезависимо через |0x20). gs:[0x60] / fs:[0x30].
  * ------------------------------------------------------------------------- */
 static void* find_kernel32(void) {
-    u16 want[8];                                   /* u16 "kernel32" */
-    st64((u8*)want, 0x006E00720065006Bull,         /* 'k','e','r','n' */
-                    0x00320033006C0065ull);        /* 'e','l','3','2' */
-
     uintptr_t peb;
 #ifdef _WIN64
     __asm__ volatile ("mov %%gs:0x60, %0" : "=r"(peb));
@@ -104,29 +100,28 @@ static void* find_kernel32(void) {
     const unsigned int off_name = 0x48;                 /* BaseDllName от узла списка */
 #else
     __asm__ volatile ("mov %%fs:0x30, %0" : "=r"(peb));
-    uintptr_t head = *(uintptr_t*)(peb + 0x0C) + 0x1C;
-    const unsigned int off_base = 0x10;
-    const unsigned int off_name = 0x28;
+    uintptr_t head = *(uintptr_t*)(peb + 0x0C) + 0x14;  /* Ldr->InMemoryOrderModuleList */
+    const unsigned int off_base = 0x10;                 /* DllBase:      entry+0x18 = e+0x10 */
+    const unsigned int off_name = 0x24;                 /* BaseDllName:  entry+0x2C = e+0x24, Buffer = e+0x28 */
 #endif
 
     for (uintptr_t e = *(uintptr_t*)head; e && e != head; e = *(uintptr_t*)e) {
         u16 len = *(u16*)(e + off_name);
         u16* buf = *(u16**)(e + off_name + sizeof(void*));
-        if (len < 16) continue;
-        int ok = 1;
-        for (int i = 0; i < 8; i++) {          /* 8 wchar, |0x20 = tolower */
-            if ((u16)(buf[i] | 0x20) != want[i]) { ok = 0; break; }
-        }
-        if (ok) return (void*)*(uintptr_t*)(e + off_base);
+        u32 h = 5381;
+        for (u32 i = 0, n = len >> 1; i < n; i++)       /* хеш всего имени */
+            h = h * 33 + (u16)(buf[i] | 0x20);
+        if (h == H_KERNEL32)
+            return (void*)*(uintptr_t*)(e + off_base);
     }
     return (void*)0;
 }
 
 /* ---------------------------------------------------------------------------
- * Ручной разбор export directory модуля (нужно только для kernel32, чтобы
- * достать LoadLibraryA/GetProcAddress; их экспорты не форвардятся).
+ * Ручной разбор export directory модуля: имя экспорта -> djb2-хеш, сравнение
+ * с u32-константой. Никаких строковых литералов и буферов.
  * ------------------------------------------------------------------------- */
-static void* exp_find(void* mod, const u8* name) {
+static void* exp_find(void* mod, u32 want) {
     u8* b = (u8*)mod;
     u8* nt = b + *(u32*)(b + 0x3C);              /* e_lfanew */
 #ifdef _WIN64
@@ -145,9 +140,9 @@ static void* exp_find(void* mod, const u8* name) {
 
     for (u32 i = 0; i < n_names; i++) {
         const u8* en = b + names[i];
-        u32 j = 0;
-        while (en[j] && en[j] == name[j]) j++;
-        if (en[j] == name[j])                    /* оба дошли до NUL */
+        u32 h = 5381;
+        while (*en) h = h * 33 + *en++;
+        if (h == want)
             return (void*)(b + funcs[ords[i]]);
     }
     return (void*)0;
@@ -155,82 +150,71 @@ static void* exp_find(void* mod, const u8* name) {
 
 /* ---------------------------------------------------------------------------
  * ГЛАВНАЯ ФУНКЦИЯ. base = начало блоба (= sc_start).
+ * Идемпотентности нет: повторный вызов = повторная инициализация (VA-фиксы
+ * неидемпотентны). Любая ошибка импорта -> немедленный 0xFFFFFFFF.
  * ------------------------------------------------------------------------- */
 __attribute__((noinline, used))
 u32 sc_main(u8* base) {
     BLOB_HDR* h = (BLOB_HDR*)base;
     if (h->magic != HDR_MAGIC) return 0xFFFFFFFFu;
 
-    u32 fails = 0;
-    if (!(h->flags & 1)) {
-        u8*      payload = base + h->payload_rva;
-        u8*      iat     = base + h->iat_rva;
-        IMP_REC* imp     = (IMP_REC*)(base + h->imp_rva);
-        VA_REC*  va      = (VA_REC*)(base + h->va_rva);
-        char*    pool    = (char*)(base + h->pool_rva);
+    u8*      payload = base + h->payload_rva;
+    u8*      iat     = base + h->iat_rva;
+    IMP_REC* imp     = (IMP_REC*)(base + h->imp_rva);
+    VA_REC*  va      = (VA_REC*)(base + h->va_rva);
+    char*    pool    = (char*)(base + h->pool_rva);
 
+    if (h->n_imports) {                      /* VA-only блоб: k32 не нужен вовсе */
         void* k32 = find_kernel32();
-        if (!k32) return 0xFFFFFFFEu;
-
-        /* "LoadLibraryA" / "GetProcAddress" — на стеке, чтобы не плодить .rdata */
-        u8 nmLL[16], nmGPA[16];
-        st64(nmLL,  0x7262694C64616F4Cull, 0x0000000041797261ull); /* "LoadLibr"|"aryA\0\0\0\0"  */
-        st64(nmGPA, 0x41636F7250746547ull, 0x0000737365726464ull); /* "GetProcA"|"ddress\0\0"    */
-
-        LLA_t fLL  = (LLA_t)exp_find(k32, nmLL);
-        GPA_t fGPA = (GPA_t)exp_find(k32, nmGPA);
-        if (!fLL || !fGPA) return 0xFFFFFFFDu;
+        if (!k32) return 0xFFFFFFFFu;
+        LLA_t fLL  = (LLA_t)exp_find(k32, H_LOADLIBRARYA);
+        GPA_t fGPA = (GPA_t)exp_find(k32, H_GETPROCADDR);
+        if (!fLL || !fGPA) return 0xFFFFFFFFu;
 
         /* ---- импорты ---- */
         void* hmod = (void*)0;
-        u32   last = 0xFFFFFFFFu;                /* кэш последней DLL */
+        u32   last = 0xFFFFFFFFu;            /* кэш последней DLL */
         for (u32 i = 0; i < h->n_imports; i++) {
             IMP_REC* r = &imp[i];
             if (r->dll_off != last) { hmod = fLL(pool + r->dll_off); last = r->dll_off; }
-            if (!hmod) { fails++; continue; }
+            if (!hmod) return 0xFFFFFFFFu;
 
-            void* fn = fGPA(hmod, r->is_ord
+            void* fn = fGPA(hmod, r->flags & 1
                               ? (const char*)(uptr)r->fn_off
                               : pool + r->fn_off);
-            if (!fn) { fails++; continue; }
+            if (!fn) return 0xFFFFFFFFu;
 
             u8* site = payload + r->patch_off;
-            u8  op   = site[-1];
-            if (op == 0xE8 || op == 0xE9) {
 #ifdef _WIN64
-                /* танк: jmp qword [rip] ; адрес сразу за jmp'ом. Шаг 16. */
-                iat[0] = 0xFF; iat[1] = 0x25;
-                *(u32*)(iat + 2) = 0;
+            if (r->flags & 2) {              /* call/jmp-сайт: танк, префикс уже в IAT */
                 *(u64*)(iat + 6) = (u64)(uptr)fn;
                 *(i32*)site = (i32)((i64)(uptr)iat - (i64)(uptr)(site + r->disp));
                 iat += 16;
-#else
-                /* x86: rel32 всегда дотянется, танк не нужен */
-                *(i32*)site = (i32)((i64)(uptr)fn - (i64)(uptr)(site + r->disp));
-#endif
-            } else {
-#ifdef _WIN64
-                *(u64*)iat = (u64)(uptr)fn;      /* слот IAT */
+            } else {                         /* rip-relative данные: слот IAT */
+                *(u64*)iat = (u64)(uptr)fn;
                 *(i32*)site = (i32)((i64)(uptr)iat - (i64)(uptr)(site + r->disp));
                 iat += 8;
-#else
-                *(u32*)iat = (u32)(uptr)fn;      /* слот = fn (как NumPut pFunc,pEntry) */
-                iat += 4;
-#endif
             }
+#else
+            if (r->flags & 2)                /* x86: rel32 всегда дотянется, прямо на fn */
+                *(i32*)site = (i32)((i64)(uptr)fn - (i64)(uptr)(site + r->disp));
+            else {
+                *(u32*)iat  = (u32)(uptr)fn;
+                *(u32*)site = (u32)(uptr)iat; /* x86 не умеет rip-relative: imm32 сайта <- АБСОЛЮТНЫЙ адрес слота IAT */
+                iat += 4;
+            }
+#endif
         }
-
-        /* ---- VA-фиксы (val += base), НЕ идемпотентны — потому и guard ---- */
-        for (u32 i = 0; i < h->n_va; i++) {
-            u8* p = payload + va[i].off;
-            if (va[i].size == 8) *(u64*)p += (u64)(uptr)payload;
-            else                 *(u32*)p += (u32)(uptr)payload;
-        }
-
-        if (!fails) h->flags |= 1; /* пишем в свой же заголовок (RWX) */
     }
 
-    if (h->entry_rva && !fails)
+    /* ---- VA-фиксы (val += base), НЕ идемпотентны ---- */
+    for (u32 i = 0; i < h->n_va; i++) {
+        u8* p = payload + va[i].off;
+        if (va[i].size == 8) *(u64*)p += (u64)(uptr)payload;
+        else                 *(u32*)p += (u32)(uptr)payload;
+    }
+
+    if (h->entry_rva)
         return ((u32(*)(void))(base + h->entry_rva))();
-    return fails;
+    return 0;
 }
