@@ -96,8 +96,8 @@ GetMcodePtr(x64 := "", x86 := "") {
         ptr := DllCall("VirtualAlloc", "Ptr", 0, "Ptr", sz + (code.Length - 1) * 16, "UInt", 0x3000, "UInt", 0x40, "Ptr")
         DllCall("Crypt32\CryptStringToBinary", "Str", code[1], "UInt", 0, "UInt", crypt, "Ptr", ptr, "UInt*", sz, "Ptr", 0, "Ptr", 0)
     }
-    
-    iatOffset := 0
+
+    iatOffset := 0, ctors := []
     Loop (code.Length - 1) {
         item := StrSplit(code[A_Index + 1], ":")
         if (item[1] == "VA") {
@@ -106,7 +106,11 @@ GetMcodePtr(x64 := "", x86 := "") {
             NumPut(VAsz == 8 ? "UInt64" : "UInt", val + ptr, ptr + offset)
             continue
         }
-        
+        if (item[1] == "CTORS") {
+            ctors.Push(Integer(item[2]))
+            continue
+        }
+
         pFunc := DllCall("GetProcAddress", "Ptr", DllCall("LoadLibrary", "Str", item[1], "Ptr"), IsInteger(item[2]) ? "Ptr" : "AStr", item[2], "Ptr")
         patchOffset := Integer(item[3]), disp := Integer(item[4])
         pEntry := ptr + sz + iatOffset
@@ -129,6 +133,9 @@ GetMcodePtr(x64 := "", x86 := "") {
             }
             iatOffset += p
         }
+    }
+    for _, ct in ctors {
+        DllCall(ptr + ct)
     }
     return ptr
 }
