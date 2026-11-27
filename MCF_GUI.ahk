@@ -648,9 +648,9 @@ class GuiMcode {
             this.setFlagsDDLBtn.Text := this.setFlagsDDL.Text
             switch this.setFlagsDDL.Text {
                 case "GCC (x64)"        : this.flags.Text := "-m64 -O2"
-                case "GCC (x64) Mcode"  : this.flags.Text := "-m64 -O2 -fPIC -fno-stack-protector -fno-plt -fno-asynchronous-unwind-tables"
+                case "GCC (x64) Mcode"  : this.flags.Text := "-m64 -O2 -fPIC -fno-stack-protector -fno-exceptions -fno-plt -fno-asynchronous-unwind-tables"
                 case "GCC (x86)"        : this.flags.Text := "-m32 -O2"
-                case "GCC (x86) Mcode"  : this.flags.Text := "-m32 -O2 -fPIC -fno-stack-protector -fno-plt -fno-asynchronous-unwind-tables"
+                case "GCC (x86) Mcode"  : this.flags.Text := "-m32 -O2 -fPIC -fno-stack-protector -fno-exceptions -fno-plt -fno-asynchronous-unwind-tables"
                 case "MSVC (x64_x86)"   : this.flags.Text := "/O2 /GS- /EHs-c-"
             }
         })
@@ -711,13 +711,13 @@ class GuiMcode {
             if (this.HasOwnProp("cf")) {
                 bytesPerLine := Max(1, Integer(this.multilineOutputLength.Text))
                 if (this.outputDataFormat_AHK.Text) {
-                    mcode := this.cf.coffObj.is64 ? 'x64 := "`n(`n' : 'x86 := "`n(`n'
+                    mcode := this.cf.is64 ? 'x64 := "`n(`n' : 'x86 := "`n(`n'
                     mcode .= RegExReplace(str, "(.{" bytesPerLine "})", "$1`n") . '`n)"`n'
-                    mcode .= "ptr := " (this.buildAhkMcode.Text ? "GetMcodePtr(" : "GetShellCodePtr(") (this.cf.coffObj.is64 ? 'x64' : ', x86') ")"
+                    mcode .= "ptr := " (this.buildAhkMcode.Text ? "GetMcodePtr(" : "GetShellCodePtr(") (this.cf.is64 ? 'x64' : ', x86') ")"
                     mcode .= this.buildPICMcodeLibrary.Text ? '`nDllCall(ptr + 0x40, "Int") `; stub init (PIC Mcode Library)' : this.buildPICShellcode.Text ? '`nDllCall(ptr + 0x40, "Int") `; call shellcode (PIC Shellcode)' : ""
                     return mcode
                 } else if (this.outputDataFormat_CPP_ARR.Text && !InStr(str, "|",, -1,)) {
-                    mcode := "const unsigned char " (this.cf.coffObj.is64 ? "x64" : "x86") "[] = {`n    "
+                    mcode := "const unsigned char " (this.cf.is64 ? "x64" : "x86") "[] = {`n    "
                     byteCount := StrLen(str) // 2
                     Loop byteCount {
                         mcode .= "0x" SubStr(str, (A_Index - 1) * 2 + 1, 2)
@@ -728,7 +728,7 @@ class GuiMcode {
                     }
                     return mcode "`n};"
                 } else if (this.outputDataFormat_CPP_STR.Text && !InStr(str, "|",, -1,)) {
-                    mcode := "const char* " (this.cf.coffObj.is64 ? 'x64' : 'x86') " =`n"
+                    mcode := "const char* " (this.cf.is64 ? 'x64' : 'x86') " =`n"
                     mcode .= RegExReplace(str, "(.{1," Integer(this.multilineOutputLength.Text) "})", '"' '$1"`n')
                     return Trim(mcode, "`n") ";"
                 }
@@ -1182,7 +1182,7 @@ class GuiMcode {
         fullOffsetTable       := this.displayFullOffsetTable.Text != "" ? true : false
         staticSubstitution    := ParseEditToMap(this.staticSubstitution.Text)
         dynamicSubstitution   := ParseEditToMap(this.dynamicSubstitution.Text)
-        demangleLvl           := (this.demangleSymbols.Text ? 1 : 0) + (this.demangleSignatures ? 2 : 0)
+        demangleLvl           := (this.demangleSymbols.Text ? 1 : 0) + (this.demangleSignatures.Text ? 2 : 0)
         useOrdinals           := this.useOrdinals.Text != "" ? true : false
         usePEparser           := this.useNewPEParser.Value
 
@@ -1272,8 +1272,8 @@ class GuiMcode {
                 } else newStaticLinking := staticLinking
 
 
-                this.cf := MCF_Builder(path, importDll, ignoreSec, fullOffsetTable, dynamicLinking, newStaticLinking, dynamicSubstitution, staticSubstitution, useOrdinals, usePEparser, demangleLvl, languageFormat, entryPoint)
-                this.mcode := this.cf.AutoBuild(buildFormat)
+                this.cf := MCF_Blob(path, importDll, ignoreSec, fullOffsetTable, dynamicLinking, newStaticLinking, dynamicSubstitution, staticSubstitution, useOrdinals, usePEparser, demangleLvl, languageFormat, entryPoint, buildFormat)
+                this.mcode := this.cf.BuildBlob()
 
                 ; Визуальная подсветка самой короткой строки MCode.
                 minLen := Min(StrLen(this.mcode.hex), StrLen(this.mcode.base64), StrLen(this.mcode.compress))
@@ -1323,7 +1323,7 @@ class GuiMcode {
             } catch as er {
                 this.Error_log("ERORR Linker:`n" er.Message " [" er.What "]`n" er.Line " " er.File "`nFor more information about the error, see the log.")
                 try FileDelete(Const.GLOBAL_MCF_LINKER_LOG)
-                FileAppend(this.cf.coffObj.dbgLogInfo, Const.GLOBAL_MCF_LINKER_LOG, "")
+                FileAppend(this.cf.dbgLogInfo, Const.GLOBAL_MCF_LINKER_LOG, "")
             }
         }
     }
