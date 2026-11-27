@@ -1393,9 +1393,7 @@ class COFF {
             }
         }
 
-
         this.dbgLogInfo .= "`n[Linker] Linking process completed " . (this.shortDbgInfo == "" ? "successfully, most likely no errors!`n" : "with errors. Check main GUI for potential issues...`n")
-        this.dbgLogInfo .= JSON.stringify(mcodeBuildRules, 4)
         return {Mcode: mcode, McodeBuildRules: mcodeBuildRules}
     }
 
@@ -1509,146 +1507,194 @@ class MCF_Blob extends COFF {
     static SIZEOF_IMP_REC  := 17
     static SIZEOF_VA_REC   := 5
 
-    ; MCF 1.0.7
+    ; MCF 1.0.9
     ; TDM-GCC 10.3.0
     ; -m64 -Os -fPIC -nostdlib -fno-ident -fomit-frame-pointer -fno-stack-protector -fno-asynchronous-unwind-tables -falign-functions=1 -falign-jumps=1 -falign-loops=1 -Wl,--build-id=none
-    ; offset["sc_main"] := ptr + 0x100 ;
-    ; offset["sc_start"] := ptr + 0x0 ;
+    ; offset["sc_main"] := ptr + 0xC5
+    ; offset["sc_start"] := ptr + 0x0
     static stub_x64 := "
     (
-    00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e800000000594883e945e9a000000031c088140148ffc048
-    c1ea084883f80875f031c0448844010848ffc049c1e8084883f80875eec38b413c4989d08b94018800000031c085d274654801ca575653448b4a208b7a184901c939c7764b458b1c814531d24901cb4489d3418a341b418a
-    1c184084f6740a4038de752741ffc2ebe684db751e448b42244801c04801c8460fb704008b421c4a8d14818b04024801c8eb0748ffc0ebb131c05b5e5fc3c34157415641554154555756534883ec7881394d4353310f857f
-    0100008b41044531e44889cb83e0018944242c0f85400100008b411c4c8d7c24608b691049b865006c003300320048ba6b00650072006e008b71248b7918448b61204c89f989442448e8f9feffff65488b04256000000048
-    8b40184c8d4020488b40204885c00f841f0100004939c00f8416010000668378480f76214c8b485031d266418b0c1183c92066413b0c17750c4883c2024883fa1075e7eb05488b00ebc14c8b68204d85ed0f84dc0000004c
-    8d54245041b86172794148ba4c6f61644c6962724c89d1e87bfeffff4c89f949b8646472657373000048ba47657450726f6341e85ffeffff4c89d24c89e9e87bfeffff4c89fa4989c6e870feffff4989c74d85f60f846e01
-    00004885c00f846501000089f84189e94801de4531ed48894424384a8d04234a8d2c0b4531e448894424304183caff31c944396b0877578b4c24488b44242c39430c0f87ff0000004585e47504834b04018b432885c00f84
-    1a0100004585e40f85110100004883c4784801d85b5e5f5d415c415d415e415fffe04183ccffe9f300000041bcfeffffffe9e80000004489ef486bff1148037c24384801df8b074439d0741089c148034c243041ffd6448b
-    174889c14885c974328b4704488b542430448954244c48894c24404801c2807f1000480f45d041ffd7488b4c2440448b54244c4885c04889c2750541ffc4eb4f8b47084801e8448a48ff458d59184180fb01772566c706ff
-    254989f34883c610c746f200000000488956f68b570c4801c24929d3448918eb164889168b570c4989f34883c6084801c24929d344891841ffc5e9eafeffff8b44242c488d04804801c84801d88b104801ea807804087505
-    48012aeb02012aff44242ce9cbfeffff41bcfdffffff4883c4784489e05b5e5f5d415c415d415e415fc3909090909090
+    00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e800000000594883e945eb798b413c4189d38b9401880000
+    0031c085d274654801ca56538b5a208b72184801cb39c6764e448b0c8341b8051500004901c9450fb6114584d2740c456bc02149ffc14501d0ebeb4c8d48014539d8751e448b42244801c04801c8460fb704008b421c4a8d
+    14818b04024801c8eb074c89c8ebae31c05b5ec3c38179054d4353310f85db0100004157415641554154555756534889cb4883ec488b79158b41214801cf83790d0089442438750c448b44243831c9e96f01000065488b04
+    2560000000488b40184c8d5020488b40204885c0750883c8ffe9760100004939c274f3668b48484c8b58504531c9ba0515000066d1e90fb7c94439c9761866478b044b6bd22149ffc14183c820450fb7c04401c2ebe381fa
+    75ee4070750b488b48204885c97507ebad488b00eba3bafbf0bf5fe8ccfeffffba1fbb31cf4989c5e8bffeffff4989c64d85ed74894885c074848b431d448b432931ed4183c9ff448b632531c948894424284e8d3c034901
+    dc89ee486bf61148037424284801de8b064439c8740e89c14c01e141ffd5448b0e4889c144894c243c4885c90f8434ffffff8b4604f646100148894c2430498d1404480f45d041ffd64889c24885c00f8411ffffff8b4608
+    448b560c4d89fb488b4c2430448b4c243c4801f84901c24d29d3f6461002740d498957064983c710448918eb0a4989174983c708448918ffc5396b0d0f8767ffffffe9a1feffff89c8488d04804c01c04801d88b104801fa
+    80780408750c48013affc1394b1177dfeb04013aebf38b432d85c074174883c44889c14801d95b5e5f5d415c415d415e415fffe14883c4485b5e5f5d415c415d415e415fc383c8ffc3909090909090909090909090909090
     )"
 
-    ; MCF 1.0.7
+
+    ; MCF 1.0.9
     ; TDM-GCC 10.3.0
     ; -m32 -Os -fPIC -nostdlib -fno-ident -fomit-frame-pointer -fno-stack-protector -fno-asynchronous-unwind-tables -falign-functions=1 -falign-jumps=1 -falign-loops=1 -Wl,--build-id=none
-    ; offset["_sc_main"] := ptr + 0x105 ; 
-    ; offset["sc_start"] := ptr + 0x0 ; 
+    ; offset["_sc_main"] := ptr + 0xBE
+    ; offset["sc_start"] := ptr + 0x0
     static stub_x86 := "
     (
-    00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e8000000005883e84550e8b600000083c404c35756538b74
-    241089c389d08b7c241489ca31c988040b410facd008c1ea0883f90875f031c089f20facfe088854030840c1ef0883f80875ed5b5e5fc35589d557565383ec0c8b503c8b74107885f6745801c631d28b4e208b7e1801c189
-    3c24894c24083b142474408b4c240831ff8b1c9101c3895c24048b5c24048a4c3d008a1c3b84db740738cb751b47ebea84c9751401d201c20356240fb7128d149003561c0302eb0542ebbb31c083c40c5b5e5f5dc3555756
-    5383ec6c8bac2480000000817d004d4353310f859f0100008b450431ff83e001894424180f856f0100008b45108d5c2450ba6b006500b972006e00894424108b4524894424148b4518894424208b451c894424348b4520c7
-    042465006c00c7442404330032008944242489d8e8dafeffff64a1300000008b400c8d701c8b401c85c00f843701000039c60f842f010000668378280f761a8b782c31d2668b0c5783c920663b0c5375084283fa0875edeb
-    048b00ebcb8b701085f60f84ff000000c7042461727941ba4c6f6164b94c6962728d442440c744240400000000e869feffffc7042464647265b9726f634189d8c744240473730000ba47657450e849feffff8d54244089f0
-    e87afeffff89da8944242c89f0e86dfeffff837c242c00894424300f845801000085c00f84500100008b4424108b5c2420c7442420ffffffff31ff01e801eb894424108b442414c74424140000000001e88944241c8b4424
-    24c74424240000000001e8894424288b44242439450877518b4c24348b44241031d201e98b74241839750c0f87cb00000085ff7504834d04018b452885c00f84e200000085ff0f85da00000083c46c01e85b5e5f5dffe083
-    cfffe9c7000000bffeffffffe9bd0000008b033b4424207418034424288904248b44242cffd051894424148b0389442420837c24140074278b53048b44242801d0807b10000f45c2894424048b4424148904248b442430ff
-    d0525285c0750347eb368b7424100373088a56ff83c21880fa0177198b4b0cc744243c0000000001f1894c24382b4424388906eb0b8b4c241c8344241c048901ff44242483c311e913ffffff8b5c24100319807904087507
-    0103115304eb068b7424100133ff44241883c105e903ffffffbffdffffff83c46c89f85b5e5f5dc3
+    00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e8000000005883e84550e86f00000083c404c35557565383
+    ec08895424048b503c8b4c107885c9744b01c131d28b59188b6920891c2401c53b142474378b7c9500be0515000001c70fb61f84db74086bf6214701deebf13b742404751401d201c20351240fb7128d149003511c0302eb
+    0542ebc431c083c4085b5e5f5dc35557565383ec4c8b7c2460817f054d435331740883c8ffe9b20100008b471501f8837f0d008944241c8b47218944243c75138b4c243c8b44241c31f631d201f9e96801000064a1300000
+    008b400c8b50148d681485d274bc39d574b8668b42248b5a28b90515000066d1e80fb7c001c001d839c37413668b336bc92183c30283ce200fb7f601f1ebe981f975ee4070750c8b5a1085db7509e977ffffff8b12ebb3ba
+    fbf0bf5f89d8e8e8feffffba1fbb31cf8944243089d8e8d8feffff837c243000894424340f8448ffffff85c00f8440ffffff8b47298b6f1dc74424380000000031f6c7442428ffffffff01f801fd894424208b472501f889
+    44242c8b45003b44242874170344242c8904248b442430ffd05189c68b45008944242885f60f84effeffff8b55048b44242c01d0f64510018934240f45c2894424048b442434ffd0525285c00f84c8feffff8b54241c0355
+    0889542424f645100274118b4c24248b5c2424034d0c29c88903eb118b542420834424200489028b4424248910ff44243883c5118b44243839470d0f876affffffe99afeffff8b5c241c0319807904087510010311530446
+    83c10539771177e6eb088b6c241c012bebed8b472d85c0740b83c44c01f85b5e5f5dffe083c44c5b5e5f5dc3
     )"
 
 
-    __New(obj, importDll, ignoreSections, fullOffsetTable, dynamicLinking, staticLibraries, dynamicSubstitution, staticSubstitution, useOrdinals, usePEParser, demangleLvl := 1, languageFormat := "AHK", entryPoint := "mainA") {
+    __New(obj, importDll, ignoreSections, fullOffsetTable, dynamicLinking, staticLibraries, dynamicSubstitution, staticSubstitution, useOrdinals, usePEParser, demangleLvl := 1, languageFormat := "AHK", entryPoint := "mainA", buildFormat := 3, stubProtect := false) {
         super.__New(obj, importDll, ignoreSections, fullOffsetTable, dynamicLinking, staticLibraries, dynamicSubstitution, staticSubstitution, useOrdinals, usePEParser)
         __mcodeObj := this.Linker()
 
         this.mcodeBuffer     := __mcodeObj.Mcode
-        this.mcodeBuildRules := __mcodeObj.McodeBuildRules
+        this.mcodeBuildRules := __mcodeObj.McodeBuildRules ; {IAT: [{Disp, Dll, ExportFunc, PatchOffset}], VA: [{Offset, Size}], Ctors: [], Dtors: []}
         this.otherDbgInfo    := "" ; Прочая dbg info (оповещения о сборки X формата Mcode)
+        this.initCtorsRVA    := 0  ; RVA сгенерированного __init_ctors (0 = не генерировался)
 
         this.demangleLvl    := demangleLvl              ; Деманглирование символов в таблице смещений. (1 - только имнна, 2 - только сигнатуры, 3 - имена + сиги).
         this.languageFormat := StrLower(languageFormat) ; AHK | C / C++ (меняется вывод самого Mcode + таблицы смещений).
         this.entryPoint     := entryPoint               ; Пользовательский символ (или ручное смещение "цифра") который будет являться точкой входа (кроме "main", ибо это слово зарезервировано компилятором).
+        this.buildFormat    := buildFormat
+        this.stubProtect    := stubProtect              ; На будущее: стаб патчит сам себя + __init_ctors (RWX) - защита от переинициализации (скорее всего не будет реализованно, ибо не надо)
+
+        this.isShellcode := (buildFormat == MCF_Blob.BUILD_PIC_SHELLCODE)
+        this.isPIC       := (this.mcodeBuildRules.IAT.Length == 0 && this.mcodeBuildRules.VA.Length == 0)
 
         this.VA_size          := this.is64 ? 8 : 4
         this.stubBuffer       := Binary.StringToBinary(RegExReplace(this.is64 ? MCF_Blob.stub_x64 : MCF_Blob.stub_x86, "\s+"), 12)
         this.importCount      := this.mcodeBuildRules.IAT.Length
         this.VACount          := this.mcodeBuildRules.VA.Length
-        this.IATSize          := this.importCount * (this.is64 ? 16 : 4)
-        this.imp_RVA          := this.stubBuffer.size + this.mcodeBuffer.Size
-        this.VA_RVA           := this.imp_RVA + (this.importCount * MCF_Blob.SIZEOF_IMP_REC)
-        this.pool_RVA         := this.VA_RVA + (this.VACount * MCF_Blob.SIZEOF_VA_REC)
-        this.IAT_RVA          := this.pool_RVA + this.GetStringPoolSize()
-        this.totalSize        := this.IAT_RVA + this.IATSize
-        this.Payload_RVA      := this.stubBuffer.size ; DllCall(Ptr + Payload_RVA + offset)
 
-        ; mcodeBuildRules -> {IAT: [{Disp, Dll, ExportFunc, PatchOffset}], VA: [{Offset, Size}], Ctors: [], Dtors: []}
+        this.IATSize := 0 ; слот data x86 = 4, branch x86 = 0 (rel32 пишется напрямую в сайт, слот не нужен)
+        for imp in this.mcodeBuildRules.IAT {
+            op := NumGet(this.mcodeBuffer, imp.PatchOffset - 1, "UChar") ; байт опкода перед rel32-сайтом
+            isBranch := (op == 0xE8 || op == 0xE9)
+            this.IATSize += this.is64 ? (isBranch ? 16 : 8) : (isBranch ? 0 : 4)
+        }
+
+        ; База payload внутри блоба: у стаба = размер стаба, у PIC = 5 (jmp rel32) или 1 (ret).
+        this.payload_RVA := this.isPIC ? ((this.mcodeBuildRules.Ctors.Length || this.isShellcode) ? 5 : 1) : this.stubBuffer.Size
+        this.imp_RVA     := this.payload_RVA + this.mcodeBuffer.Size
+        this.VA_RVA      := this.imp_RVA + (this.importCount * MCF_Blob.SIZEOF_IMP_REC)
+        this.pool_RVA    := this.VA_RVA + (this.VACount * MCF_Blob.SIZEOF_VA_REC)
+        this.str_pool    := this.GetStringPoolSize()
+        this.IAT_RVA     := this.pool_RVA + this.str_pool
+        this.totalSize   := this.IAT_RVA + this.IATSize
     }
 
 
-    AutoBuild(buildFormat) {
-        switch (buildFormat) {
-            case MCF_Blob.BUILD_AHK_MCODE           : return this.AHKMcode()
-            case MCF_Blob.BUILD_PIC_SHELLCODE       : return this.PICShellcode()
-            case MCF_Blob.BUILD_PIC_MCODE_LIBRARIES : return this.PICMcodeLibrary()
-            case MCF_Blob.BUILD_EXE                 : return this.Exe()
-            case MCF_Blob.BUILD_DLL                 : return this.Dll()
-            case MCF_Blob.BUILD_FROM_CACHE          : return this.JsonCache()
-            default                                 : throw Error("Build: Unsupported build type...")
-        }
-    }
-
-
-    Build(entryPoint := 0) {
-        if (this.mcodeBuildRules.IAT.Length == 0 && this.mcodeBuildRules.VA.Length == 0) { ; && this.mcodeBuildRules.Ctors.Length == 0
-            this.Payload_RVA := 0
-            return this.mcodeBuffer ; Если Mcode и так PIC, то нет смысла тянуть стаб
+    BuildBlob() {
+        switch (this.buildFormat) {
+            case MCF_Blob.BUILD_AHK_MCODE  : return this.AHKMcode()
+            case MCF_Blob.BUILD_EXE        : return this.Exe()
+            case MCF_Blob.BUILD_DLL        : return this.Dll()
+            case MCF_Blob.BUILD_FROM_CACHE : return this.JsonCache()
         }
 
-        FinalBlob := Buffer(this.totalSize, 0)
-        RtlMoveMemory(FinalBlob.Ptr, this.stubBuffer.Ptr, this.stubBuffer.Size)
-        NumPut("UInt", 0x3153434D,             ; MAGIC (MCS1)
-                "UInt", 0,                     ; flags (0)
-                "UInt", this.importCount,      ; n_imports
-                "UInt", this.VACount,          ; n_va
-                "UInt", this.stubBuffer.Size,  ; payload_rva
-                "UInt", this.mcodeBuffer.Size, ; payload_size
-                "UInt", this.imp_RVA,          ; imp_rva
-                "UInt", this.VA_RVA,           ; va_rva
-                "UInt", this.pool_RVA,         ; pool_rva
-                "UInt", this.IAT_RVA,          ; iat_rva
-                "UInt", entryPoint,            ; entry_rva (0 для MCode, иначе смещение внутри Payload)
-            FinalBlob)
+        ePoint := this.SearchEntryPoint()
+        nCtors := this.mcodeBuildRules.Ctors.Length
 
-        RtlMoveMemory(FinalBlob.Ptr + this.stubBuffer.Size, this.mcodeBuffer.Ptr, this.mcodeBuffer.Size)
+        ; ================ PIC-блок: Mcode который можно запустить без стаба ================
+        prefix  := this.payload_RVA ; 5 - jmp rel32 [E9 xx xx xx xx] или 1 ret [C3]
+        initRVA := this.mcodeBuffer.Size + prefix
+        if (this.isPIC) {
+            if (nCtors) { ; PIC + Ctros (без стаба)
+                ctorsInitBuf := this.AsmInitCtors(initRVA, prefix, this.isShellcode ? ePoint : 0)
+                blobBuf := Buffer(initRVA + ctorsInitBuf.Size, 0)
+                NumPut("UChar", 0xE9, "Int", initRVA - 5, blobBuf)
+                RtlMoveMemory(blobBuf.Ptr + prefix, this.mcodeBuffer.Ptr, this.mcodeBuffer.Size)
+                RtlMoveMemory(blobBuf.Ptr + initRVA, ctorsInitBuf.Ptr, ctorsInitBuf.Size)
+                this.initCtorsRVA := initRVA
+                return this.Emit(blobBuf, prefix, "")
+            } else { ; Просто PIC без VA, IAT, и Ctros
+                blobBuf := Buffer(initRVA, 0)
+                if (this.isShellcode) {
+                    NumPut("UChar", 0xE9, "Int", ePoint - 5, blobBuf) ; jmp на точку входа
+                } else NumPut("UChar", 0xC3, blobBuf) ; или ret для единообразной инициализации DllCall(ptr)
+                RtlMoveMemory(blobBuf.Ptr + prefix, this.mcodeBuffer.Ptr, this.mcodeBuffer.Size)
+                return this.Emit(blobBuf, prefix, "")
+            }
+        }
 
-        current_pool_offset := 0
+        ; ================ Stub-блок: Mcode который требует наличие стаба ================
+        entryRVA     := this.isShellcode ? ePoint : 0
+        initRVA      := this.totalSize
+        ctorsInitBuf := nCtors ? this.AsmInitCtors(initRVA, this.payload_RVA, entryRVA) : 0
+        finalBlob    := Buffer(this.totalSize + (nCtors ? ctorsInitBuf.Size : 0), 0)
+
+        RtlMoveMemory(finalBlob.Ptr, this.stubBuffer.Ptr, this.stubBuffer.Size)
+        NumPut("UChar", 0xE9,                         ; tramp: jmp [E9]
+                "UInt", MCF_Blob.SIZEOF_BLOB_HDR - 5, ; tramp: xx xx xx xx
+                "UInt", 0x3153434D,                   ; MAGIC (MCS1)
+                "UInt", 0,                            ; flags (0)
+                "UInt", this.importCount,             ; n_imports
+                "UInt", this.VACount,                 ; n_va
+                "UInt", this.stubBuffer.Size,         ; payload_rva
+                "UInt", this.mcodeBuffer.Size,        ; payload_size
+                "UInt", this.imp_RVA,                 ; imp_rva
+                "UInt", this.VA_RVA,                  ; va_rva
+                "UInt", this.pool_RVA,                ; pool_rva
+                "UInt", this.IAT_RVA,                 ; iat_rva
+                "UInt", nCtors ? initRVA : entryRVA,  ; entry_rva: стаб идёт в __init_ctors, если есть ctor'ы
+            finalBlob)
+        RtlMoveMemory(finalBlob.Ptr + this.stubBuffer.Size, this.mcodeBuffer.Ptr, this.mcodeBuffer.Size)
+
+        current_pool_offset := 0, iatOff := 0
         poolOffsets := Map()
         for i, imp in this.mcodeBuildRules.IAT {
             o := this.imp_RVA + ((i - 1) * MCF_Blob.SIZEOF_IMP_REC)
 
             if (!poolOffsets.Has(imp.Dll)) {
-                StrPut(imp.Dll, FinalBlob.Ptr + this.pool_RVA + current_pool_offset, "CP0")
+                StrPut(imp.Dll, finalBlob.Ptr + this.pool_RVA + current_pool_offset, "CP0")
                 poolOffsets[imp.Dll] := current_pool_offset
                 current_pool_offset += StrPut(imp.Dll, "CP0")
             }
-            NumPut("UInt", poolOffsets[imp.Dll], FinalBlob.Ptr + 0 + o)
+            NumPut("UInt", poolOffsets[imp.Dll], finalBlob.Ptr + 0 + o)
 
             if (IsInteger(imp.ExportFunc)) {
-                NumPut("UInt", imp.ExportFunc, FinalBlob.Ptr + 4 + o)
+                NumPut("UInt", imp.ExportFunc, finalBlob.Ptr + 4 + o)
+                flags := 1
             } else {
                 if (!poolOffsets.Has(imp.ExportFunc)) {
-                    StrPut(imp.ExportFunc, FinalBlob.Ptr + this.pool_RVA + current_pool_offset, "CP0")
+                    StrPut(imp.ExportFunc, finalBlob.Ptr + this.pool_RVA + current_pool_offset, "CP0")
                     poolOffsets[imp.ExportFunc] := current_pool_offset
                     current_pool_offset += StrPut(imp.ExportFunc, "CP0")
                 }
-                NumPut("UInt", poolOffsets[imp.ExportFunc], FinalBlob.Ptr + 4 + o)
+                NumPut("UInt", poolOffsets[imp.ExportFunc], finalBlob.Ptr + 4 + o)
+                flags := 0
             }
 
-            NumPut("UInt",  imp.PatchOffset, FinalBlob.Ptr + 8  + o)
-            NumPut("UInt",  imp.Disp,        FinalBlob.Ptr + 12 + o)
-            NumPut("UChar", IsInteger(imp.ExportFunc), FinalBlob.Ptr + 16 + o)
+            ; Байт перед rel32-сайтом решает: E8/E9 -> branch. Раньше это делал стаб.
+            op := NumGet(this.mcodeBuffer, imp.PatchOffset - 1, "UChar")
+            if (op == 0xE8 || op == 0xE9) {
+                flags |= 2
+                if (this.is64) { ; танк: префикс FF 25 00 00 00 00 пишем здесь, стаб - только адрес
+                    NumPut("UChar", 0xFF, "UChar", 0x25, finalBlob.Ptr + this.IAT_RVA + iatOff)
+                    iatOff += 16
+                }
+                ; x86: rel32 напрямую на fn, слот IAT не тратится
+            } else {
+                iatOff += this.is64 ? 8 : 4
+            }
+
+            NumPut("UInt",  imp.PatchOffset, finalBlob.Ptr + 8  + o)
+            NumPut("UInt",  imp.Disp,        finalBlob.Ptr + 12 + o)
+            NumPut("UChar", flags,           finalBlob.Ptr + 16 + o)
         }
 
         for i, va_data in this.mcodeBuildRules.VA {
             o := this.VA_RVA + ((i - 1) * MCF_Blob.SIZEOF_VA_REC)
-            NumPut("UInt",  va_data.Offset, FinalBlob.Ptr + 0 + o)
-            NumPut("UChar", va_data.Size,   FinalBlob.Ptr + 4 + o)
+            NumPut("UInt",  va_data.Offset, finalBlob.Ptr + 0 + o)
+            NumPut("UChar", va_data.Size,   finalBlob.Ptr + 4 + o)
         }
 
-        return FinalBlob
+        if (nCtors) {
+            RtlMoveMemory(finalBlob.Ptr + initRVA, ctorsInitBuf.Ptr, ctorsInitBuf.Size)
+            this.initCtorsRVA := initRVA
+        }
+
+        return this.Emit(finalBlob, this.Payload_RVA, "")
     }
 
 
@@ -1669,101 +1715,62 @@ class MCF_Blob extends COFF {
     }
 
 
-    AsmTailSize(isShellcode := true) {
-        if (this.is64) {
-            if (isShellcode) {
-                return 13 + (this.mcodeBuildRules.Ctors.Length * 5) ; ([sub rsp, 40] + [add rsp, 40] + [call E9]) + (Ctors.Size * [E8 xx xx xx xx Ctors[RVA]])
-            } else {
-                return 9 + (this.mcodeBuildRules.Ctors.Length * 5)  ; ([sub rsp, 40] + [add rsp, 40] + [ret C3]) + (Ctors.Size * [E8 xx xx xx xx Ctors[RVA]])
+    SearchEntryPoint() {
+        if (this.isShellcode) {
+            if (IsInteger(this.entryPoint)) { ; Предполагается уже посчитаное смещение из таблицы (RVA: symbol + payload_RVA)
+                this.otherDbgInfo .= "Entry point: manual offset " Format("0x{:X}", this.entryPoint) " (blob RVA = payload offset + payload_RVA). Ensure it is a valid RVA.`n"
+                return this.entryPoint
             }
-        } else {
-            if (isShellcode) {
-                return 5 + (this.mcodeBuildRules.Ctors.Length * 5) ; ([call E9]) + (Ctors.Size * [E8 xx xx xx xx Ctors[RVA]])
-            } else {
-                return 1 + (this.mcodeBuildRules.Ctors.Length * 5) ; ([ret C3]) + (Ctors.Size * [E8 xx xx xx xx Ctors[RVA]])
+            for _ ,sym in this.exportedSymbols {
+                if (sym.symbol == this.entryPoint) {
+                    if (sym.symbol == "main") {
+                        this.otherDbgInfo .= 'ERROR: You cannot use the symbol "main" as an entry point, as it is reserved by the compiler. Please change it to something else of your choosing.`n'
+                        return 0
+                    }
+                    this.otherDbgInfo .= 'Entry point: "' sym.symbol '" -> payload offset ' Format("0x{:X}", sym.offset) ' (RVA ' Format("0x{:X}", sym.offset + this.payload_RVA) ')`n'
+                    return sym.offset + this.payload_RVA
+                }
             }
-        }
+            this.otherDbgInfo .= 'ERROR: Entry point "' this.entryPoint '" not found. In the settings window, specify the actual symbol name that will serve as YOUR entry point, or the offset (number).`n'
+            return 0
+        } else return 0
     }
 
 
-    SearchEntryPoint() {
-        for i, sym in this.exportedSymbols {
-            if (this.entryPoint is String && sym.symbol == this.entryPoint) {
-                if (sym.symbol == "main") {
-                    this.otherDbgInfo .= 'ERROR: You cannot use the symbol "main" as an entry point, as it is reserved by the compiler. Please change it to something else of your choosing.`n'
-                    return 0
-                }
-                this.otherDbgInfo .= 'Entry point successfully set "' sym.symbol ' -> ' Format("0x{:X}", sym.offset + this.Payload_RVA) '"`nThe assembly was successful!`n'
-                return sym.offset + this.Payload_RVA
-            } else if (IsInteger(this.entryPoint)) {
-                this.otherDbgInfo .= "Entry point successfully set... This is the number " Format("0x{:X}", this.entryPoint) ". This is acceptable. However, ensure that it is a valid offset.`nThe assembly was successful!`n"
-                return this.entryPoint
-            } else {
-                this.otherDbgInfo .= 'ERROR: Entry point "' this.entryPoint '" not found. In the settings window, specify the actual symbol name that will serve as YOUR entry point, or the offset (number).`n'
-                return 0
-            }
-        }
+    Emit(buf, tableBase, dataTail := "") {
+        ret := {hex: "", base64: "", compress: "", table: "", dbg: {ALL: "", short: "", other: ""}}
+        ret.hex       := Binary.BinaryToStrin(buf, buf.Size, 12)            . dataTail
+        ret.base64    := Binary.BinaryToStrin(buf, buf.Size, 1)             . dataTail
+        ret.compress  := Binary.BinaryToCompressedBase64(buf, buf.Size, 2)  . dataTail
+        ret.table     := Demangle.ExportedSymbolsDump(this.exportedSymbols, this.demangleLvl, this.languageFormat, tableBase)
+        ret.dbg.ALL   := this.dbgLogInfo
+        ret.dbg.short := this.shortDbgInfo
+        ret.dbg.other := this.otherDbgInfo . this.BuildDbgReport(buf, tableBase, ret)
+        return ret
+    }
+
+
+    BuildDbgReport(buf, tableBase, retObj := "") {
+
     }
 
 
     AHKMcode() {
-        ret               := {hex: "", base64: "", compress: "", table: "", dbg: {ALL: "", short: "", other: ""}}
-        dataTail          := "|"
-        this.OtherDbgInfo .= 'You are assembling "AHK Mcode"...`n'
+        this.otherDbgInfo .= 'You are assembling "AHK Mcode"...`n'
 
+        dataTail := "|"
         for prop in this.McodeBuildRules.IAT {
             dataTail .= prop.Dll ":" prop.ExportFunc ":" prop.PatchOffset ":" prop.Disp "|"
         }
         for prop in this.McodeBuildRules.VA {
             dataTail .= "VA:" prop.Size ":" prop.Offset "|"
         }
+        for prop in this.mcodeBuildRules.Ctors {
+            dataTail .= "CTORS:" prop "|"
+        }
 
-        dataTail          := RTrim(dataTail, "|")
-        ret.hex           := Binary.BinaryToStrin(this.mcodeBuffer, this.mcodeBuffer.Size, 12)           . dataTail
-        ret.base64        := Binary.BinaryToStrin(this.mcodeBuffer, this.mcodeBuffer.Size, 1)            . dataTail
-        ret.compress      := Binary.BinaryToCompressedBase64(this.mcodeBuffer, this.mcodeBuffer.Size, 2) . dataTail
-        ret.table         := Demangle.ExportedSymbolsDump(this.exportedSymbols, this.demangleLvl, this.languageFormat, 0)
-        this.OtherDbgInfo .= 'The assembly was successful!'
-        ret.dbg.ALL       := this.dbgLogInfo
-        ret.dbg.short     := this.shortDbgInfo
-        ret.dbg.other     := this.OtherDbgInfo
-
-        return ret
-    }
-
-
-    PICShellcode() {
-        ret               := {hex: "", base64: "", compress: "", table: "", dbg: {ALL: "", short: "", other: ""}}
-        this.OtherDbgInfo .= 'You are assembling "PIC Shellcode"...`n'
-
-        finalBlob         := this.Build(this.SearchEntryPoint())
-        ret.hex           := Binary.BinaryToStrin(finalBlob, finalBlob.Size, 12)
-        ret.base64        := Binary.BinaryToStrin(finalBlob, finalBlob.Size, 1)
-        ret.compress      := Binary.BinaryToCompressedBase64(finalBlob, finalBlob.Size, 2)
-        ret.table         := Demangle.ExportedSymbolsDump(this.exportedSymbols, this.demangleLvl, this.languageFormat, this.Payload_RVA)
-        ret.dbg.ALL       := this.dbgLogInfo
-        ret.dbg.short     := this.shortDbgInfo
-        ret.dbg.other     := this.OtherDbgInfo
-
-        return ret
-    }
-
-
-    PICMcodeLibrary() {
-        ret               := {hex: "", base64: "", compress: "", table: "", dbg: {ALL: "", short: "", other: ""}}
-        this.otherDbgInfo .= 'You are assembling "PIC Mcode Library"...`n'
-
-        finalBlob         := this.Build(0)
-        ret.hex           := Binary.BinaryToStrin(finalBlob, finalBlob.Size, 12)
-        ret.base64        := Binary.BinaryToStrin(finalBlob, finalBlob.Size, 1)
-        ret.compress      := Binary.BinaryToCompressedBase64(finalBlob, finalBlob.Size, 2)
-        ret.table         := Demangle.ExportedSymbolsDump(this.exportedSymbols, this.demangleLvl, this.languageFormat, this.Payload_RVA)
-        this.otherDbgInfo .= 'The assembly was successful!'
-        ret.dbg.ALL       := this.dbgLogInfo
-        ret.dbg.short     := this.shortDbgInfo
-        ret.dbg.other     := this.OtherDbgInfo
-
-        return ret
+        this.otherDbgInfo .= "The assembly was successful!`n"
+        return this.Emit(this.mcodeBuffer, 0, RTrim(dataTail, "|"))
     }
 
 
@@ -1780,71 +1787,94 @@ class MCF_Blob extends COFF {
     JsonCache() {
         throw Error("JsonCache: Not implemented...")
     }
-}
 
 
+    ; MVP-функцию __init_ctors для конструкторов (тянет суммарно меньше байт, нежели это делать в стабе).
+    ; "понятный" asm - src\init_ctors
+    AsmInitCtors(initRVA, payloadBase, entryRVA) {
+        if (this.stubProtect) {
+            n        := this.mcodeBuildRules.Ctors.Length
+            tailSize := this.isShellcode ? 5 : 1
+            buf      := 0, p := 0
 
-/*
+            if (this.is64) {
+                jnzDisp := 8 + 5 * n            ; 4 (sub rsp) + 5*n (calls) + 4 (add rsp)
+                short   := jnzDisp <= 127
+                body    := 10 + (short ? 2 : 6) ; старт sub rsp
+                tail    := body + 8 + 5 * n
+                flag    := tail + tailSize
+                buf     := Buffer(flag + 1, 0)  ; флаг уже = 0 (zero-init)
 
-    ; PIC-трамплин (x64: 34 + 5*N байт | x86: 32 + 5*N байт) с защитой от повторного вызова
-    WriteTrampoline(mcode, baseOffset, callOffsets) {
-        n := callOffsets.Length
-        if (this.is64) {
-            tailOffset  := baseOffset + 28 + (5 * n)
-            guardOffset := tailOffset + 5
+                NumPut("UChar", 0xB0, "UChar", 1, buf, p), p += 2                     ; mov al, 1
+                NumPut("UChar", 0x86, "UChar", 0x05, "Int", flag - 8, buf, p), p += 6 ; xchg [rip+flag], al (атомарно)
+                NumPut("UChar", 0x84, "UChar", 0xC0, buf, p), p += 2                  ; test al, al
+                if (short) {
+                    NumPut("UChar", 0x75, "Char", jnzDisp, buf, p), p += 2            ; jnz tail (short)
+                } else {
+                    NumPut("UChar", 0x0F, "UChar", 0x85, "Int", jnzDisp, buf, p), p += 6
+                }
+                NumPut("UChar", 0x48, "UChar", 0x83, "UChar", 0xEC, "UChar", 0x28, buf, p), p += 4 ; sub rsp, 0x28
+                loop n {
+                    rel := (payloadBase + this.mcodeBuildRules.Ctors[A_Index]) - (initRVA + p + 5)
+                    NumPut("UChar", 0xE8, "Int", rel, buf, p), p += 5 ; call ctor_i
+                }
+                NumPut("UChar", 0x48, "UChar", 0x83, "UChar", 0xC4, "UChar", 0x28, buf, p), p += 4 ; add rsp, 0x28
+            } else {
+                jnzDisp := 5 * n
+                short   := (jnzDisp <= 127) && (10 + 5 * n + tailSize <= 127) ; влезает ли xchg disp8
+                body    := 8 + (short ? 3 : 6) + 2 + (short ? 2 : 6)
+                tail    := body + 5 * n
+                flag    := tail + tailSize
+                buf := Buffer(flag + 1, 0)
 
-            NumPut("UChar", 0x80, "UChar", 0x3D, "Int", guardOffset - (baseOffset + 7), "UChar", 0x00, mcode, baseOffset)       ; cmp byte ptr [rip + guard], 0 (7 байт)
-            NumPut("UChar", 0x0F, "UChar", 0x85, "Int", tailOffset - (baseOffset + 13), mcode, baseOffset + 7)                  ; jne tailOffset (6 байт)
-            NumPut("UChar", 0xC6, "UChar", 0x05, "Int", guardOffset - (baseOffset + 20), "UChar", 0x01, mcode, baseOffset + 13) ; mov byte ptr [rip + guard], 1 (7 байт)
-            NumPut("UChar", 0x48, "UChar", 0x83, "UChar", 0xEC, "UChar", 0x28, mcode, baseOffset + 20)                          ; sub rsp, 40 (4 байта, выравнивание стека + shadow space по Win64 ABI)
-
-            curPos := baseOffset + 24
-            for targetOffset in callOffsets {
-                NumPut("UChar", 0xE8, "Int", targetOffset - (curPos + 5), mcode, curPos)
-                curPos += 5
+                NumPut("UChar", 0xE8, "Int", 0, buf, p), p += 5   ; call $+5
+                NumPut("UChar", 0x5A, buf, p), p += 1             ; pop edx (edx = EIP этой команды)
+                NumPut("UChar", 0xB0, "UChar", 1, buf, p), p += 2 ; mov al, 1
+                if (short) {
+                    NumPut("UChar", 0x86, "UChar", 0x42, "Char", flag - 5, buf, p), p += 3 ; xchg [edx+disp8], al
+                } else {
+                    NumPut("UChar", 0x86, "UChar", 0x82, "Int", flag - 5, buf, p), p += 6
+                }
+                NumPut("UChar", 0x84, "UChar", 0xC0, buf, p), p += 2 ; test al, al
+                if (short) {
+                    NumPut("UChar", 0x75, "Char", jnzDisp, buf, p), p += 2
+                } else {
+                    NumPut("UChar", 0x0F, "UChar", 0x85, "Int", jnzDisp, buf, p), p += 6
+                }
+                loop n {
+                    rel := (payloadBase + this.mcodeBuildRules.Ctors[A_Index]) - (initRVA + p + 5)
+                    NumPut("UChar", 0xE8, "Int", rel, buf, p), p += 5
+                }
             }
-
-            NumPut("UChar", 0x48, "UChar", 0x83, "UChar", 0xC4, "UChar", 0x28, mcode, curPos) ; add rsp, 40 (4 байта)
+            ; хвост: ret (библиотека) или jmp на реальный entry (shellcode)
+            if (this.isShellcode) {
+                NumPut("UChar", 0xE9, "Int", entryRVA - (initRVA + p + 5), buf, p), p += 5
+            } else {
+                NumPut("UChar", 0xC3, buf, p), p += 1
+            }
+            return buf
         } else {
-            tailOffset  := baseOffset + 26 + (5 * n)
-            guardOffset := tailOffset + 5
-            guardDisp   := guardOffset - (baseOffset + 5)
+            n   := this.mcodeBuildRules.Ctors.Length
+            len := (this.is64 ? 8 : 0) + 5 * n + (this.isShellcode ? 5 : 1)
+            buf := Buffer(len, 0), p := 0
 
-            
-            NumPut("UChar", 0xE8, "Int", 0, "UChar", 0x58, mcode, baseOffset)                                   ; call $+5; pop eax (6 байт -> в eax адрес baseOffset + 5)
-            NumPut("UChar", 0x80, "UChar", 0xB8, "Int", guardDisp, "UChar", 0x00, mcode, baseOffset + 6)        ; cmp byte ptr [eax + guardDisp], 0 (7 байт)
-            NumPut("UChar", 0x0F, "UChar", 0x85, "Int", tailOffset - (baseOffset + 19), mcode, baseOffset + 13) ; jne tailOffset (6 байт)
-            NumPut("UChar", 0xC6, "UChar", 0x80, "Int", guardDisp, "UChar", 0x01, mcode, baseOffset + 19)       ; mov byte ptr [eax + guardDisp], 1 (7 байт)
-
-            curPos := baseOffset + 26
-            for targetOffset in callOffsets {
-                NumPut("UChar", 0xE8, "Int", targetOffset - (curPos + 5), mcode, curPos)
-                curPos += 5
+            if (this.is64) { ; выравнивание стека + shadow space для вызова конструкторов
+                NumPut("UChar", 0x48, "UChar", 0x83, "UChar", 0xEC, "UChar", 0x28, buf, p), p += 4 ; sub rsp, 0x28
             }
+            loop n {
+                rel := (payloadBase + this.mcodeBuildRules.Ctors[A_Index]) - (initRVA + p + 5)
+                NumPut("UChar", 0xE8, "Int", rel, buf, p), p += 5 ; call ctor_i
+            }
+            if (this.is64) {
+                NumPut("UChar", 0x48, "UChar", 0x83, "UChar", 0xC4, "UChar", 0x28, buf, p), p += 4 ; add rsp, 0x28
+            }
+
+            if (this.isShellcode) {
+                NumPut("UChar", 0xE9, "Int", entryRVA - (initRVA + p + 5), buf, p), p += 5 ; jmp на реальный entry
+            } else {
+                NumPut("UChar", 0xC3, buf, p), p += 1 ; ret (библиотека)
+            }
+            return buf
         }
-
-        NumPut("UChar", 0x31, "UChar", 0xC0, "UChar", 0xC3, "UChar", 0x90, "UChar", 0x90, mcode, tailOffset) ; Tail Slot (5 байт): xor eax, eax; ret; nop; nop (в Shellcode патчится на jmp entryPoint)
-        NumPut("UChar", 0x00, mcode, guardOffset) ; Guard Byte (1 байт): 0 = не инициализировано, 1 = уже инициализировано
-
-        return {offset: baseOffset, tailOffset: tailOffset}
     }
-
-    ; absPatchOffset := localToGlobalOffsets[i] + reloc.VirtualAddress ; No value was returned. []
-
-__init_ctors x64:
-sub rsp, 40  ; 48 83 EC 28 (shadow space x64)
-call ctor_1  ; E8 xx xx xx xx
-call ctor_2  ; E8 xx xx xx xx
-...
-add rsp, 40  ; 48 83 C4 28
-ret          ; C3 (or [E9 xx xx xx xx (JMP rel32)] for entry point "mainA")
-
-__init_ctors x86:
-call ctor_1  ; E8 xx xx xx xx
-call ctor_2  ; E8 xx xx xx xx
-...
-ret          ; C3 (or [E9 xx xx xx xx (JMP rel32)] for entry point "mainA")
-
-*/
-
-
+}
