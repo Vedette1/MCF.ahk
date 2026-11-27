@@ -49,7 +49,14 @@ class MyCtrl extends Gui {
             static EM_GETOLEINTERFACE := 0x43C, TXTBIT_ALLOWBEEP := 0x800, TXTBIT_MULTILINE := 0x2, IID_ITextServices := "{8D33F740-CF58-11CE-A89D-00AA006CADC5}"
             DllCall("SendMessage", "Ptr", RE.Hwnd, "UInt", EM_GETOLEINTERFACE, "Ptr", 0, "Ptr*", &IRichEditOle := 0)
             TxtSrv := ComObjQuery(IRichEditOle, IID_ITextServices)
-            ComCall(19, TxtSrv, "int", TXTBIT_ALLOWBEEP | TXTBIT_MULTILINE, "int", TXTBIT_MULTILINE, "UInt")
+            pOnTxPropertyBitsChange := NumGet(NumGet(TxtSrv.Ptr, "Ptr") + (19 * A_PtrSize), "Ptr")
+            if (A_PtrSize == 4) {
+                OnTxPropertyBitsChange := Buffer(10)
+                NumPut("Int64", (pOnTxPropertyBitsChange<<32)|0xBA505958, "UShort", 0xE2FF, OnTxPropertyBitsChange)
+                DllCall("VirtualProtect", "Ptr", OnTxPropertyBitsChange, "Ptr", 10, "UInt", 0x40, "UInt*", 0)
+                pOnTxPropertyBitsChange := OnTxPropertyBitsChange.Ptr
+            }
+            DllCall(pOnTxPropertyBitsChange, "Ptr", TxtSrv, "Int", TXTBIT_ALLOWBEEP | TXTBIT_MULTILINE, "Int", TXTBIT_MULTILINE)
         }
         MCF_MCODE.CustomBorder(RE)
         return RE
