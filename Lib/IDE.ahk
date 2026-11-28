@@ -109,17 +109,19 @@ class RTF {
     ]
 
 
-    static WarningLog := [
-        {color: "0xdaa83d"},
-        ;{color: 0x4557ff, patterns: ["\p{Lu}"], type: "regex"},
+    static OtherLog := [
+        {color: "0x8dc2ff"},
+        {color: 0xec5454, patterns: ["###.*$"], type: "regex"},
         {color: 0xcf876a, patterns: ['".*?"'], type: "regex"},
         {color: 0xcf876a, patterns: ["'.*?'"], type: "regex"},
+        {color: 0xa8d88e, patterns: ["\b0x[0-9a-fA-F]+\b"], type: "regex"},
         {color: 0xa8d88e, patterns: ["\b\d+\b"], type: "regex"},
         {color: 0xE7E734, patterns: ["\(|\)"], type: "regex"},
         {color: 0xF759EA, patterns: ["\[|\]"], type: "regex"},
         {color: 0x1D99FF, patterns: ["\{|}"],  type: "regex"},
-        {color: 0xFFFFFF, patterns: ["\.|\!|\||\^|\;|\:|\~"], type: "regex"},
+        {color: 0xFFFFFF, patterns: ["\.|\!"], type: "regex"},
         {color: 0x589d38, patterns: ["//.*$"], type: "regex"},
+        {color: "0xc48a8a", patterns: ["YES", "NONE"], type: "word"},
     ]
 
 

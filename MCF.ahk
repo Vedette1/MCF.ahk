@@ -293,7 +293,7 @@ class COFF {
         this.usePEParser         := usePEParser              ; Если `false` используется LoadLibrary + GetProcAddress для поиска символов в dll для IAT, в ином случае dll не загружаются в память, а читаются файлы.
         
         this.dbgLogInfo          := "" ; Полный лог сборки.
-        this.shortDbgInfo        := "" ; Ошибки для main окна GUI (только ошибки и предупреждения).
+        this.shortDbgInfo        := "`n" ; Ошибки для main окна GUI (только ошибки и предупреждения).
 
         this.imports           := []  ; Массив объектов импортируемых символов из dll (__imp_).
         this.unresolvedSymbols := []  ; Массив объектов неразрешённых символов (статическая линковка).
@@ -790,7 +790,6 @@ class COFF {
         currentOffset        := 0x0
         mcodeBuildRules      := {IAT: [], VA: [], Ctors: [], Dtors: []} ; Все даные вроде IAT, VA релокаций, и тд. которые будут использоваться парсером для генерации Mcode под X формат.
         unresolvedSymbolsNew := []
-        this.shortDbgInfo    := ""
         this.dbgLogInfo      := "[Layout] Analyzing and merging sections:`n"
 
         commonRegistry      := Map() ; имя -> {size, originKey}. Кандидаты на "виртуальный .bss"
@@ -1496,12 +1495,11 @@ class COFF {
 
 
 class MCF_Blob extends COFF {
-    static BUILD_AHK_MCODE           := 1 ; Привязан к языку "ahk v2" (требуется функция загрузчик "GetMcodePtr" - суммарно меньше байт).
-    static BUILD_PIC_SHELLCODE       := 2 ; Обычный Shellcode со своей точкой входа.
-    static BUILD_PIC_MCODE_LIBRARIES := 3 ; Тоже самое что и AHK_MCODE, но только не зависит от языка (произвольный вызов функций в отличии от Shellcode).
-    static BUILD_EXE                 := 4 ; Обычный PE Exe (не реализовано).
-    static BUILD_DLL                 := 5 ; Обычный PE Dll (не реализовано).
-    static BUILD_FROM_CACHE          := 6 ; Сборка из json правил + bin (не реализовано).
+    static BUILD_AHK_MCODE         := 1 ; Привязан к языку "ahk v2" (требуется функция загрузчик "GetMcodePtr" - суммарно меньше байт).
+    static BUILD_PIC_SHELLCODE     := 2 ; Обычный Shellcode со своей точкой входа.
+    static BUILD_PIC_MCODE_LIBRARY := 3 ; Тоже самое что и AHK_MCODE, но только не зависит от языка (произвольный вызов функций в отличии от Shellcode).
+    static BUILD_EXE               := 4 ; Обычный PE Exe (не реализовано).
+    static BUILD_DLL               := 5 ; Обычный PE Dll (не реализовано).
 
     static SIZEOF_BLOB_HDR := 64
     static SIZEOF_IMP_REC  := 17
@@ -1549,10 +1547,10 @@ class MCF_Blob extends COFF {
 
         this.mcodeBuffer     := __mcodeObj.Mcode
         this.mcodeBuildRules := __mcodeObj.McodeBuildRules ; {IAT: [{Disp, Dll, ExportFunc, PatchOffset}], VA: [{Offset, Size}], Ctors: [], Dtors: []}
-        this.otherDbgInfo    := "" ; Прочая dbg info (оповещения о сборки X формата Mcode)
+        this.otherDbgInfo    := ""   ; Прочая dbg info (оповещения о сборки X формата Mcode)
         this.initCtorsRVA    := 0  ; RVA сгенерированного __init_ctors (0 = не генерировался)
 
-        this.demangleLvl    := demangleLvl              ; Деманглирование символов в таблице смещений. (1 - только имнна, 2 - только сигнатуры, 3 - имена + сиги).
+        this.demangleLvl    := demangleLvl              ; Деманглирование символов в таблице смещений. (1 - только имена, 2 - только сигнатуры, 3 - имена + сиги).
         this.languageFormat := StrLower(languageFormat) ; AHK | C / C++ (меняется вывод самого Mcode + таблицы смещений).
         this.entryPoint     := entryPoint               ; Пользовательский символ (или ручное смещение "цифра") который будет являться точкой входа (кроме "main", ибо это слово зарезервировано компилятором).
         this.buildFormat    := buildFormat
@@ -1589,7 +1587,6 @@ class MCF_Blob extends COFF {
             case MCF_Blob.BUILD_AHK_MCODE  : return this.AHKMcode()
             case MCF_Blob.BUILD_EXE        : return this.Exe()
             case MCF_Blob.BUILD_DLL        : return this.Dll()
-            case MCF_Blob.BUILD_FROM_CACHE : return this.JsonCache()
         }
 
         ePoint := this.SearchEntryPoint()
@@ -1724,14 +1721,14 @@ class MCF_Blob extends COFF {
             for _ ,sym in this.exportedSymbols {
                 if (sym.symbol == this.entryPoint) {
                     if (sym.symbol == "main") {
-                        this.otherDbgInfo .= 'ERROR: You cannot use the symbol "main" as an entry point, as it is reserved by the compiler. Please change it to something else of your choosing.`n'
+                        this.otherDbgInfo .= '### ERROR: You cannot use the symbol "main" as an entry point, as it is reserved by the compiler. Please change it to something else of your choosing.`n'
                         return 0
                     }
                     this.otherDbgInfo .= 'Entry point: "' sym.symbol '" -> payload offset ' Format("0x{:X}", sym.offset) ' (RVA ' Format("0x{:X}", sym.offset + this.payload_RVA) ')`n'
                     return sym.offset + this.payload_RVA
                 }
             }
-            this.otherDbgInfo .= 'ERROR: Entry point "' this.entryPoint '" not found. In the settings window, specify the actual symbol name that will serve as YOUR entry point, or the offset (number).`n'
+            this.otherDbgInfo .= '### ERROR: Entry point "' this.entryPoint '" not found. In the settings window, specify the actual symbol name that will serve as YOUR entry point, or the offset (number).`n'
             return 0
         } else return 0
     }
@@ -1745,19 +1742,77 @@ class MCF_Blob extends COFF {
         ret.table     := Demangle.ExportedSymbolsDump(this.exportedSymbols, this.demangleLvl, this.languageFormat, tableBase)
         ret.dbg.ALL   := this.dbgLogInfo
         ret.dbg.short := this.shortDbgInfo
-        ret.dbg.other := this.otherDbgInfo . this.BuildDbgReport(buf, tableBase, ret)
+        ret.dbg.other := this.otherDbgInfo . this.BuildDbgReport(buf, tableBase)
         return ret
     }
 
 
-    BuildDbgReport(buf, tableBase, retObj := "") {
+    BuildDbgReport(buf, tableBase) {
+        SLen(s) => DllCall("msvcrt\strlen", "Astr", s, "Int")
+        hx(v) => Format("0x{:X}", v)
+        fmtNames := Map(1, "Ahk Mcode", 2, "PIC Shellcode", 3, "Pic Mcode Library", 4, "Exe", 5, "Dll").Get(this.buildFormat, "UNKNOWN")
+        demLvl   := Map(1, "names only", 2, "signatures only", 3, "names + signatures").Get(this.demangleLvl, "UNKNOWN")
 
+        isAhk   := (this.buildFormat == MCF_Blob.BUILD_AHK_MCODE)
+        nImp   := this.mcodeBuildRules.IAT.Length
+        nVA    := this.mcodeBuildRules.VA.Length
+        nCtors := this.mcodeBuildRules.Ctors.Length
+        nDtors := this.mcodeBuildRules.Dtors.Length
+        nSyms  := this.exportedSymbols.Count
+
+        nOrd := 0, nBranch := 0, nData := 0, nVA32 := 0, nVA64 := 0, dlls := Map()
+        for imp in this.mcodeBuildRules.IAT {
+            if IsInteger(imp.ExportFunc)
+                nOrd++
+            if !dlls.Has(imp.Dll)
+                dlls[imp.Dll] := true
+            op := NumGet(this.mcodeBuffer, imp.PatchOffset - 1, "UChar")
+            (op == 0xE8 || op == 0xE9) ? nBranch++ : nData++
+        }
+        for va in this.mcodeBuildRules.VA
+            (va.Size == 8) ? nVA64++ : nVA32++
+
+        s := '`n// ================= MCF build report =================`n'
+        s .= 'Build mode -> "' fmtNames '". Arch -> ' (this.is64  ? "x64 (0x8664)" : "x86 (0x14c)") ".`n"
+        s .= 'Other: language -> "' this.languageFormat '". Demangle-lvl -> "' demLvl '".`n'
+        s .= 'Blob (size): ' hx(buf.Size) ' bytes. Payload (size): ' hx(this.mcodeBuffer.Size) ' bytes -> RVA: ' hx(this.payload_RVA) '.`n'
+        s .= '`n'
+        if (isAhk) {
+            s .= 'Stub: NONE -> "raw mcode + tail rules" // loader: "GetMcodePtr".`n'
+        } else if (this.isPIC) {
+            s .= 'Stub: NONE -> PIC (IAT: 0, VA: 0, Ctors: ' nCtors ', Dtors: ' nDtors ' ). Prefix (first bytes): ' (this.payload_RVA == 5 ? "jmp rel32" : "ret") '.`n'
+        } else {
+            s .= 'Stub: YES (C-stub). Size: ' hx(this.stubBuffer.Size) ' bytes.`n'
+            s .= 'Imp-table: ' nImp ' len, -> IMP_REC (size): ' hx(nImp * MCF_Blob.SIZEOF_IMP_REC) ' bytes -> RVA: ' hx(this.imp_RVA) '.`n'
+            s .= 'VA-table: ' nVA ' len, -> VA_REC (size): ' hx(nVA * MCF_Blob.SIZEOF_VA_REC) ' bytes -> RVA: ' hx(this.VA_RVA) '.`n'
+            s .= 'String pool (size): ' this.str_pool ' bytes -> RVA: ' hx(this.pool_RVA) '.`n'
+            s .= 'IAT (size): ' hx(this.IATSize) ' bytes -> RVA: ' hx(this.IAT_RVA) '.`n'
+        }
+        s .=  '`n'
+        s .= 'Imports: ' nImp ' in total. Unique-dlls: ' dlls.Count '. Ordinals: ' nOrd '. sites: branch[FF 25] ' nBranch ' -> NOT_branch ' nData '.`n'
+        s .= 'VA: ' nVA ' in total. 32-bit -> ' nVA32 ', 64-bit -> ' nVA64 '. // idempotent: no -> re-call: unsafe.`n'
+        s .= 'Ctros: ' nCtors ' in total. // __init_ctors -> ' (this.initCtorsRVA ? "RVA: " hx(this.initCtorsRVA) : "NONE") '.`n'
+        s .= 'Dtors: ' nDtors ' in total. // You call the destructors (if necessary).`n'
+        s .= 'Entry point: ' (this.isShellcode ? this.entryPoint : "NONE") '.`n'
+        s .= 'Hash: "kernel32.dll" ->  0x7040EE75, "LoadLibraryA" -> 0x5FBFF0FB, "GetProcAddress" -> 0xCF31BB1F`n'
+        s .= 'Symbols table: ' nSyms ' in total. Table-base: ' hx(tableBase) '.`n'
+
+        if (!isAhk && !this.isPIC) {
+            s .= '`n'
+            s .= "layout: [hdr+stub: 0x0.." hx(this.payload_RVA) "] -> [payload: .." hx(this.imp_RVA) "] -> [imp: .." hx(this.VA_RVA) "]`n"
+            s .= "        [va: .." hx(this.pool_RVA) "] -> [pool: .." hx(this.IAT_RVA) "] -> [iat: .." hx(this.totalSize) "] -> [ctors: .." hx(buf.Size) "]`n"
+        }
+
+        ; s .= "output: hex " SLen(retObj.hex) " ch -> base64 " SLen(retObj.base64) " ch -> compress " SLen(retObj.compress) " ch`n"
+        if (!isAhk && ! this.isPIC) {
+            s .= '### NOTE: call the stub exactly once -> VA-fixes are NOT idempotent`n'
+        }
+
+        return s
     }
 
 
     AHKMcode() {
-        this.otherDbgInfo .= 'You are assembling "AHK Mcode"...`n'
-
         dataTail := "|"
         for prop in this.McodeBuildRules.IAT {
             dataTail .= prop.Dll ":" prop.ExportFunc ":" prop.PatchOffset ":" prop.Disp "|"
@@ -1769,7 +1824,6 @@ class MCF_Blob extends COFF {
             dataTail .= "CTORS:" prop "|"
         }
 
-        this.otherDbgInfo .= "The assembly was successful!`n"
         return this.Emit(this.mcodeBuffer, 0, RTrim(dataTail, "|"))
     }
 
@@ -1781,11 +1835,6 @@ class MCF_Blob extends COFF {
 
     Dll() {
         throw Error("The DLL build is not supported! Choose other build options...")
-    }
-
-
-    JsonCache() {
-        throw Error("JsonCache: Not implemented...")
     }
 
 

@@ -713,8 +713,8 @@ class GuiMcode {
                 if (this.outputDataFormat_AHK.Text) {
                     mcode := this.cf.is64 ? 'x64 := "`n(`n' : 'x86 := "`n(`n'
                     mcode .= RegExReplace(str, "(.{" bytesPerLine "})", "$1`n") . '`n)"`n'
-                    mcode .= "ptr := " (this.buildAhkMcode.Text ? "GetMcodePtr(" : "GetShellCodePtr(") (this.cf.is64 ? 'x64' : ', x86') ")"
-                    mcode .= this.buildPICMcodeLibrary.Text ? '`nDllCall(ptr + 0x40, "Int") `; stub init (PIC Mcode Library)' : this.buildPICShellcode.Text ? '`nDllCall(ptr + 0x40, "Int") `; call shellcode (PIC Shellcode)' : ""
+                    mcode .= "ptr := " (this.buildAhkMcode.Text ? "GetMcodePtr(" : "GetShellcodePtr(") (this.cf.is64 ? 'x64' : ', x86') ")"
+                    mcode .= this.buildPICMcodeLibrary.Text ? '`nDllCall(ptr, "Int") `; stub is initialized ONCE (PIC Mcode Library)' : this.buildPICShellcode.Text ? '`nDllCall(ptr, "Int") `; call shellcode (PIC Shellcode)' : ""
                     return mcode
                 } else if (this.outputDataFormat_CPP_ARR.Text && !InStr(str, "|",, -1,)) {
                     mcode := "const unsigned char " (this.cf.is64 ? "x64" : "x86") "[] = {`n    "
@@ -1317,7 +1317,7 @@ class GuiMcode {
                 }
 
                 if (this.mcode.dbg.other) { ; Прочие предупреждения (если есть)
-                    RTF.ReplaceSel("Other information:`n" this.mcode.dbg.other, RTF.WarningLog, this.warningRE,,, true)
+                    RTF.ReplaceSel(this.mcode.dbg.other, RTF.OtherLog, this.warningRE,,, true)
                 }
 
             } catch as er {

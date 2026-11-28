@@ -143,7 +143,7 @@ GetMcodePtr(x64 := "", x86 := "") {
 
 global GLOBAL_SHELLCODE_FUNC_FINAL := "
 (
-GetShellCodePtr(x64 := "", x86 := "") {
+GetShellcodePtr(x64 := "", x86 := "") {
     p := A_PtrSize, code := RegExReplace(p=8 ? x64 : x86, "\s+")
     if ((SubStr(code, 1, 1) == "$")) {
         oSize  := Integer("0x" SubStr(code, 2, 6))
