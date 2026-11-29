@@ -1739,7 +1739,7 @@ class MCF_Blob extends COFF {
         ret.hex       := Binary.BinaryToStrin(buf, buf.Size, 12)            . dataTail
         ret.base64    := Binary.BinaryToStrin(buf, buf.Size, 1)             . dataTail
         ret.compress  := Binary.BinaryToCompressedBase64(buf, buf.Size, 2)  . dataTail
-        ret.table     := Demangle.ExportedSymbolsDump(this.exportedSymbols, this.demangleLvl, this.languageFormat, tableBase)
+        ret.table     := Demangle.ExportedSymbolsDump(this.exportedSymbols, this.demangleLvl, this.languageFormat, tableBase, this.mcodeBuildRules.Dtors)
         ret.dbg.ALL   := this.dbgLogInfo
         ret.dbg.short := this.shortDbgInfo
         ret.dbg.other := this.otherDbgInfo . this.BuildDbgReport(buf, tableBase)

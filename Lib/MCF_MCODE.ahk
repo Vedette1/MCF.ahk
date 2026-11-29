@@ -737,7 +737,7 @@ class MCF_MCODE {
         AA0A
         )"
 
-        GetShellCodePtr(x64 := "", x86 := "") {
+        GetShellcodePtr(x64 := "", x86 := "") {
             p := A_PtrSize, code := RegExReplace(p=8 ? x64 : x86, "\s+")
             if ((SubStr(code, 1, 1) == "$")) {
                 oSize  := Integer("0x" SubStr(code, 2, 6))
@@ -756,8 +756,8 @@ class MCF_MCODE {
             } return ptr
         }
 
-        ptr := GetShellCodePtr(x64, x86)
-        DllCall(ptr + 0x40, "Int") ; stub init
+        ptr := GetShellcodePtr(x64, x86)
+        DllCall(ptr, "Int") ; stub init
         offset := Map()
         offset["_Z16CustomBorderProcP6HWND__jyxyy"]            := ptr + (A_PtrSize == 8 ? 0x2840 : 0x2264) ; CustomBorderProc(HWND__*, unsigned int, unsigned long long, long long, unsigned long long, unsigned long long)
         offset["_Z18ToggleSubclassProcP6HWND__jyxyy"]          := ptr + (A_PtrSize == 8 ? 0x2BD0 : 0x2614) ; ToggleSubclassProc(HWND__*, unsigned int, unsigned long long, long long, unsigned long long, unsigned long long)
@@ -892,7 +892,7 @@ class MCF_MCODE {
 class Demangle extends MCF_MCODE {
     static IsString(symbol) => InStr(symbol, "??_C@") == 1 ; В MSVC строковые литералы всегда начинаются с ??_C@ - (??_C@_0 для char, ??_C@_1 для wchar_t и т.д.)
 
-    static ExportedSymbolsDump(exportedSymbols, demanglLvl, languageFormat := "ahk", payloadRVA := 0) {
+    static ExportedSymbolsDump(exportedSymbols, demanglLvl, languageFormat := "ahk", payloadRVA := 0, dtors := []) {
         expSymStr := ""
         if (languageFormat == "ahk") {
             expSymStr := "offset := Map()`n"
@@ -908,6 +908,9 @@ class Demangle extends MCF_MCODE {
                     expSymStr .= "offset[" Chr(34) symbol.symbol Chr(34) "] := ptr + " Format("0x{:X}", payloadRVA + symbol.offset) " `; " symbol.opt "`n"
                 }
             }
+            if (dtors.Length) {
+                expSymStr .= "`; ===== destructors =====`nDtors := [" . dtors.Join(", ") . "] `; called manually (if necessary)."
+            }
         } else if (languageFormat == "cpp") {
             for value, symbol in exportedSymbols {
                 if (demanglLvl) {
@@ -920,6 +923,9 @@ class Demangle extends MCF_MCODE {
                 } else {
                     expSymStr .= "#define " symbol.symbol " " Format("0x{:X}", payloadRVA + symbol.offset) " // " symbol.opt "`n"
                 }
+            }
+            if (dtors.Length) {
+                expSymStr .= "// ===== destructors =====`nint dtors[] = {" . dtors.Join(", ") . "}`; // called manually (if necessary)."
             }
         }
         return RTrim(expSymStr, "`n")
