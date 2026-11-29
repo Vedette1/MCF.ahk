@@ -894,6 +894,10 @@ class Demangle extends MCF_MCODE {
 
     static ExportedSymbolsDump(exportedSymbols, demanglLvl, languageFormat := "ahk", payloadRVA := 0, dtors := []) {
         expSymStr := ""
+        for i, dt in dtors {
+            dtors[i] := Format("0x{:X}", dt + payloadRVA)
+        }
+
         if (languageFormat == "ahk") {
             expSymStr := "offset := Map()`n"
             for value, symbol in exportedSymbols {
