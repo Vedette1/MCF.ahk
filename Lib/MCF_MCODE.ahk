@@ -959,7 +959,7 @@ class Demangle extends MCF_MCODE {
             pResult := DllCall(this.o["__cxa_demangle"], "AStr", actualSym, "Ptr", 0, "Ptr", 0, "Int*", &status := 0, "Cdecl Ptr") ; __cxa_demangle
             if (status == 0 && pResult) {
                 demangled := StrGet(pResult, "CP0")
-                DllCall("msvcrt\free", "Ptr", pResult, "Cdecl")
+                DllCall("ucrtbase\free", "Ptr", pResult, "Cdecl")
                 return {symbol: StrSplit(demangled, "(")[1], signature: demangled}
             } else {
                 return {symbol: sym, signature: ""}
